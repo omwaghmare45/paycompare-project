@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayCompare — E-Payment Comparison Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181b22;
+    --border: #252830;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --accent3: #a8ff3e;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --upi: #6366f1;
+    --netbank: #f59e0b;
+    --credit: #ec4899;
+    --debit: #10b981;
+    --wallet: #8b5cf6;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 48px 40px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+  .logo span { color: var(--accent); }
+
+  .tagline {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .header-badge {
+    background: linear-gradient(135deg, var(--accent) 0%, #0077ff 100%);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    padding: 6px 14px;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    position: relative;
+    z-index: 5;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::before {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  /* ── FILTER BAR ── */
+  .filter-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px 28px;
+    margin-bottom: 40px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-end;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-width: 160px;
+  }
+
+  .filter-group label {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .filter-group select,
+  .filter-group input[type="range"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    padding: 10px 14px;
+    border-radius: 2px;
+    outline: none;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .filter-group select:focus,
+  .filter-group select:hover {
+    border-color: var(--accent);
+  }
+  .filter-group select option { background: var(--surface2); }
+
+  .range-val {
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    border: none !important;
+    padding: 0 !important;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .btn-compare {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-compare:hover { background: #33eeff; transform: translateY(-1px); }
+  .btn-compare:active { transform: translateY(0); }
+
+  /* ── PAYMENT METHOD TOGGLES ── */
+  .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+
+  .toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    padding: 10px 18px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .toggle-btn .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    transition: background 0.2s;
+  }
+
+  .toggle-btn.active { color: var(--text); border-color: currentColor; }
+  .toggle-btn[data-method="UPI"].active       { border-color: var(--upi); color: var(--upi); }
+  .toggle-btn[data-method="Net Banking"].active { border-color: var(--netbank); color: var(--netbank); }
+  .toggle-btn[data-method="Credit Card"].active { border-color: var(--credit); color: var(--credit); }
+  .toggle-btn[data-method="Debit Card"].active  { border-color: var(--debit); color: var(--debit); }
+  .toggle-btn[data-method="Digital Wallet"].active { border-color: var(--wallet); color: var(--wallet); }
+
+  .toggle-btn[data-method="UPI"] .dot            { background: var(--upi); }
+  .toggle-btn[data-method="Net Banking"] .dot    { background: var(--netbank); }
+  .toggle-btn[data-method="Credit Card"] .dot    { background: var(--credit); }
+  .toggle-btn[data-method="Debit Card"] .dot     { background: var(--debit); }
+  .toggle-btn[data-method="Digital Wallet"] .dot { background: var(--wallet); }
+
+  /* ── DASHBOARD GRID ── */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    transition: border-color 0.25s;
+  }
+  .card:hover { border-color: rgba(0,229,255,0.25); }
+
+  .card-title {
+    font-size: 0.62rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Chart cells */
+  .chart-bar    { grid-column: span 8; }
+  .chart-radar  { grid-column: span 4; }
+  .chart-line   { grid-column: span 6; }
+  .chart-dough  { grid-column: span 6; }
+
+  @media (max-width: 900px) {
+    .chart-bar, .chart-radar, .chart-line, .chart-dough { grid-column: span 12; }
+  }
+
+  .chart-container { position: relative; }
+  .chart-container canvas { max-width: 100%; }
+
+  /* ── COMPARISON TABLE ── */
+  .table-wrapper {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 40px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  thead tr {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 16px 20px;
+    text-align: left;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(0,229,255,0.04); }
+
+  td {
+    padding: 14px 20px;
+    vertical-align: middle;
+  }
+
+  .method-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .method-icon {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 2px;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .pill-green  { background: rgba(16,185,129,0.15); color: #10b981; }
+  .pill-yellow { background: rgba(245,158,11,0.15); color: #f59e0b; }
+  .pill-red    { background: rgba(239,68,68,0.15);  color: #ef4444; }
+  .pill-blue   { background: rgba(99,102,241,0.15); color: #6366f1; }
+
+  /* ── SPEED BARS ── */
+  .speed-bar-wrap { display: flex; align-items: center; gap: 10px; }
+  .speed-bar-track {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    min-width: 80px;
+  }
+  .speed-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.8s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── SCORE STARS ── */
+  .stars { color: var(--accent); letter-spacing: 2px; font-size: 0.85rem; }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .stat-card:nth-child(1)::before { background: var(--upi); }
+  .stat-card:nth-child(2)::before { background: var(--netbank); }
+  .stat-card:nth-child(3)::before { background: var(--credit); }
+  .stat-card:nth-child(4)::before { background: var(--debit); }
+  .stat-card:nth-child(5)::before { background: var(--wallet); }
+
+  .stat-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  /* ── RECOMMENDATION BOX ── */
+  .rec-box {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    padding: 28px 32px;
+    margin-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .rec-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at top left, rgba(0,229,255,0.06) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .rec-box h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 16px;
+    color: var(--accent);
+  }
+
+  .rec-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+
+  .rec-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .rec-item .use-case {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .rec-item .rec-method {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .rec-item .rec-reason {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.7rem;
+    color: var(--muted);
+    position: relative;
+    z-index: 5;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-in {
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .card:nth-child(1) { animation-delay: 0.05s; }
+  .card:nth-child(2) { animation-delay: 0.10s; }
+  .card:nth-child(3) { animation-delay: 0.15s; }
+  .card:nth-child(4) { animation-delay: 0.20s; }
+
+  /* ── TOOLTIP ── */
+  [data-tip] { position: relative; cursor: help; }
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%; transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.7rem;
+    padding: 6px 10px;
+    border-radius: 2px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 100;
+  }
+  [data-tip]:hover::after { opacity: 1; }
+
+  /* ── HIGHLIGHT BEST ── */
+  .best-value { color: var(--accent3); font-weight: 600; }
+
+  /* ══════════════════════════════════════════════════
+     LOGIN OVERLAY
+  ══════════════════════════════════════════════════ */
+  #loginOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+
+  #loginOverlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* grid overlay on login too */
+  #loginOverlay::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  /* glowing orb */
+  #loginOverlay::after {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(0,229,255,0.07) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .login-box {
+    position: relative;
+    z-index: 2;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 48px 44px;
+    width: 100%;
+    max-width: 420px;
+    margin: 16px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .login-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.2rem;
+    letter-spacing: -2px;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .login-logo span { color: var(--accent); }
+
+  .login-tagline {
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 36px;
+  }
+
+  .login-divider {
+    height: 1px;
+    background: var(--border);
+    margin-bottom: 32px;
+  }
+
+  .login-field-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .login-input-wrap {
+    position: relative;
+    margin-bottom: 20px;
+  }
+
+  .login-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    padding: 12px 44px 12px 16px;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .login-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,229,255,0.12);
+  }
+
+  .login-input::placeholder { color: var(--muted); opacity: 0.6; }
+
+  .input-icon {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.85rem;
+    pointer-events: none;
+  }
+
+  .toggle-pw {
+    pointer-events: all !important;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .toggle-pw:hover { color: var(--accent); }
+
+  .login-error {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: #f87171;
+    font-size: 0.75rem;
+    padding: 10px 14px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+    display: none;
+    letter-spacing: 0.04em;
+  }
+  .login-error.show { display: block; }
+
+  .btn-login {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    padding: 14px;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-login:hover { background: #33eeff; }
+  .btn-login:active { transform: scale(0.99); }
+  .btn-login:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-login .spinner {
+    display: none;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(0,0,0,0.3);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto;
+  }
+
+  .btn-login.loading .btn-text { display: none; }
+  .btn-login.loading .spinner { display: block; }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .login-footer {
+    margin-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .login-hint {
+    font-size: 0.66rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .login-hint strong { color: var(--accent); }
+
+  .login-demo-badge {
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent3);
+    background: rgba(168,255,62,0.08);
+    border: 1px solid rgba(168,255,62,0.2);
+    padding: 4px 10px;
+    border-radius: 2px;
+  }
+
+  /* success flash */
+  .login-box.success {
+    border-color: var(--accent3);
+    box-shadow: 0 0 0 1px var(--accent3), 0 0 24px rgba(168,255,62,0.12);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════
+     LOGIN OVERLAY
+══════════════════════════════════════════════════ -->
+<div id="loginOverlay">
+  <div class="login-box" id="loginBox">
+    <div class="login-logo">Pay<span>Compare</span></div>
+    <div class="login-tagline">Secure access · India Market Analysis</div>
+    <div class="login-divider"></div>
+
+    <label class="login-field-label" for="loginEmail">Email / Username</label>
+    <div class="login-input-wrap">
+      <input
+        class="login-input"
+        id="loginEmail"
+        type="text"
+        placeholder="admin@paycompare.in"
+        autocomplete="username"
+        onkeydown="if(event.key==='Enter') loginAttempt()"
+      >
+      <span class="input-icon">✉</span>
+    </div>
+
+    <label class="login-field-label" for="loginPw">Password</label>
+    <div class="login-input-wrap">
+      <input
+        class="login-input"
+        id="loginPw"
+        type="password"
+        placeholder="••••••••"
+        autocomplete="current-password"
+        onkeydown="if(event.key==='Enter') loginAttempt()"
+      >
+      <span class="input-icon toggle-pw" onclick="togglePw()" title="Show / Hide">👁</span>
+    </div>
+
+    <div class="login-error" id="loginError">⚠ Invalid credentials. Please try again.</div>
+
+    <button class="btn-login" id="loginBtn" onclick="loginAttempt()">
+      <span class="btn-text">▶ &nbsp;Access Dashboard</span>
+      <div class="spinner"></div>
+    </button>
+
+    <div class="login-footer">
+      <span class="login-hint">Demo: <strong>admin</strong> / <strong>pay1234</strong></span>
+      <span class="login-demo-badge">Demo Mode</span>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div>
+    <div class="logo">Pay<span>Compare</span></div>
+    <div class="tagline">E-Payment Methods · India Market Analysis · 2024</div>
+  </div>
+  <div class="header-badge">Live Dashboard</div>
+</header>
+
+<main>
+
+  <!-- FILTER BAR -->
+  <div class="section-label">Configure Analysis</div>
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label>Transaction Type</label>
+      <select id="txnType" onchange="updateAll()">
+        <option value="all">All Transactions</option>
+        <option value="p2p">P2P Transfer</option>
+        <option value="merchant">Merchant Payment</option>
+        <option value="bill">Bill Payment</option>
+        <option value="ecommerce">E-Commerce</option>
+        <option value="international">International</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Transaction Amount</label>
+      <input type="range" id="amtSlider" min="100" max="200000" value="10000" step="100" oninput="updateAmount(this.value); updateAll()">
+      <span class="range-val" id="amtDisplay">₹10,000</span>
+    </div>
+    <div class="filter-group">
+      <label>Bank / Issuer</label>
+      <select id="bankSelect" onchange="updateAll()">
+        <option value="all">All Banks</option>
+        <option value="sbi">State Bank of India</option>
+        <option value="hdfc">HDFC Bank</option>
+        <option value="icici">ICICI Bank</option>
+        <option value="axis">Axis Bank</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Sort By</label>
+      <select id="sortBy" onchange="updateAll()">
+        <option value="fee">Lowest Fee</option>
+        <option value="speed">Fastest Speed</option>
+        <option value="security">Best Security</option>
+        <option value="availability">Availability</option>
+      </select>
+    </div>
+    <button class="btn-compare" onclick="updateAll()">▶ Compare Now</button>
+  </div>
+
+  <!-- METHOD TOGGLES -->
+  <div class="section-label">Payment Methods</div>
+  <div class="toggle-row" id="toggleRow">
+    <button class="toggle-btn active" data-method="UPI" onclick="toggleMethod(this)">
+      <span class="dot"></span> UPI
+    </button>
+    <button class="toggle-btn active" data-method="Net Banking" onclick="toggleMethod(this)">
+      <span class="dot"></span> Net Banking
+    </button>
+    <button class="toggle-btn active" data-method="Credit Card" onclick="toggleMethod(this)">
+      <span class="dot"></span> Credit Card
+    </button>
+    <button class="toggle-btn active" data-method="Debit Card" onclick="toggleMethod(this)">
+      <span class="dot"></span> Debit Card
+    </button>
+    <button class="toggle-btn active" data-method="Digital Wallet" onclick="toggleMethod(this)">
+      <span class="dot"></span> Digital Wallet
+    </button>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="stats-row" id="statsRow"></div>
+
+  <!-- CHARTS GRID -->
+  <div class="section-label">Visual Analysis</div>
+  <div class="dashboard-grid">
+
+    <div class="card chart-bar animate-in">
+      <div class="card-title">Fee Comparison (₹)</div>
+      <div class="chart-container" style="height:260px">
+        <canvas id="chartFee"></canvas>
+      </div>
+    </div>
+
+    <div class="card chart-radar animate-in">
+      <div class="card-title">Overall Score Radar</div>
+      <div class="chart-container" style="height:260px">
+        <canvas id="chartRadar"></canvas>
+      </div>
+    </div>
+
+    <div class="card chart-line animate-in">
+      <div class="card-title">Transaction Speed (seconds)</div>
+      <div class="chart-container" style="height:240px">
+        <canvas id="chartSpeed"></canvas>
+      </div>
+    </div>
+
+    <div class="card chart-dough animate-in">
+      <div class="card-title">Market Share (India 2024)</div>
+      <div class="chart-container" style="height:240px">
+        <canvas id="chartMarket"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- COMPARISON TABLE -->
+  <div class="section-label">Detailed Comparison</div>
+  <div class="table-wrapper">
+    <table id="compTable">
+      <thead>
+        <tr>
+          <th>Method</th>
+          <th data-tip="Per-transaction fee charged">Transaction Fee</th>
+          <th data-tip="Time to credit funds">Speed</th>
+          <th data-tip="Max limit per transaction">Daily Limit</th>
+          <th data-tip="Requires internet / device">Availability</th>
+          <th data-tip="Fraud protection & encryption">Security</th>
+          <th data-tip="Ease of use score">UX Score</th>
+          <th data-tip="Cashback/reward points">Rewards</th>
+          <th data-tip="Overall rating">Rating</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- RECOMMENDATION -->
+  <div class="rec-box" id="recBox"></div>
+
+</main>
+
+<footer>
+  <span>PayCompare — Mini Project 4 | Payment Solutions</span>
+  <span>Data: RBI Guidelines · NPCI · VISA / Mastercard India · 2024</span>
+</footer>
+
+<script>
+// ══════════════════════════════════════════════════
+//  DATA MODEL
+// ══════════════════════════════════════════════════
+const METHODS = [
+  {
+    name: "UPI",
+    icon: "💸",
+    color: "#6366f1",
+    fee: { base: 0, percent: 0, max: 0 },
+    speed: { min: 1, max: 30, label: "Instant", seconds: 5 },
+    limit: { daily: 100000, single: 100000 },
+    availability: { online: true, offline: false, intl: false, score: 80 },
+    security: { level: "High", score: 88, features: ["PIN", "2FA", "Biometric"] },
+    ux: 92,
+    rewards: "None",
+    marketShare: 48,
+    scores: { fee: 100, speed: 95, security: 88, availability: 80, ux: 92 },
+    tags: { p2p: true, merchant: true, bill: true, ecommerce: true, international: false },
+    description: "National Payments Corporation of India's real-time payment rail",
+  },
+  {
+    name: "Net Banking",
+    icon: "🏦",
+    color: "#f59e0b",
+    fee: { base: 0, percent: 0, max: 25 },
+    speed: { min: 60, max: 7200, label: "Minutes–Hours", seconds: 900 },
+    limit: { daily: 1000000, single: 500000 },
+    availability: { online: true, offline: false, intl: true, score: 70 },
+    security: { level: "High", score: 90, features: ["OTP", "2FA", "Session Token"] },
+    ux: 62,
+    rewards: "None",
+    marketShare: 14,
+    scores: { fee: 95, speed: 55, security: 90, availability: 70, ux: 62 },
+    tags: { p2p: true, merchant: true, bill: true, ecommerce: true, international: true },
+    description: "Direct bank-to-bank transfer via NEFT / RTGS / IMPS",
+  },
+  {
+    name: "Credit Card",
+    icon: "💳",
+    color: "#ec4899",
+    fee: { base: 0, percent: 1.8, max: 3.5 },
+    speed: { min: 1, max: 5, label: "Instant", seconds: 3 },
+    limit: { daily: 500000, single: 500000 },
+    availability: { online: true, offline: true, intl: true, score: 95 },
+    security: { level: "Very High", score: 95, features: ["CVV", "3DS", "Zero Liability"] },
+    ux: 88,
+    rewards: "High",
+    marketShare: 18,
+    scores: { fee: 45, speed: 96, security: 95, availability: 95, ux: 88 },
+    tags: { p2p: false, merchant: true, bill: true, ecommerce: true, international: true },
+    description: "Revolving credit with EMI options, rewards & purchase protection",
+  },
+  {
+    name: "Debit Card",
+    icon: "🪙",
+    color: "#10b981",
+    fee: { base: 0, percent: 0.9, max: 1.8 },
+    speed: { min: 1, max: 5, label: "Instant", seconds: 4 },
+    limit: { daily: 100000, single: 50000 },
+    availability: { online: true, offline: true, intl: true, score: 90 },
+    security: { level: "High", score: 85, features: ["PIN", "OTP", "Chip & PIN"] },
+    ux: 82,
+    rewards: "Low",
+    marketShare: 12,
+    scores: { fee: 75, speed: 94, security: 85, availability: 90, ux: 82 },
+    tags: { p2p: false, merchant: true, bill: true, ecommerce: true, international: true },
+    description: "Directly linked to savings account; widely accepted POS & online",
+  },
+  {
+    name: "Digital Wallet",
+    icon: "📱",
+    color: "#8b5cf6",
+    fee: { base: 0, percent: 0, max: 2 },
+    speed: { min: 1, max: 10, label: "Instant", seconds: 2 },
+    limit: { daily: 20000, single: 10000 },
+    availability: { online: true, offline: true, intl: false, score: 75 },
+    security: { level: "Medium", score: 78, features: ["PIN", "Biometric"] },
+    ux: 94,
+    rewards: "Medium",
+    marketShare: 8,
+    scores: { fee: 85, speed: 98, security: 78, availability: 75, ux: 94 },
+    tags: { p2p: true, merchant: true, bill: true, ecommerce: true, international: false },
+    description: "Prepaid closed-loop wallets (Paytm, PhonePe, Amazon Pay)",
+  },
+];
+
+let activeCharts = {};
+let activeMethods = new Set(METHODS.map(m => m.name));
+
+// ══════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════
+function getAmount() { return parseInt(document.getElementById('amtSlider').value) || 10000; }
+function getTxnType() { return document.getElementById('txnType').value; }
+function getSortBy() { return document.getElementById('sortBy').value; }
+
+function calcFee(m, amt) {
+  const f = m.fee;
+  if (f.percent === 0) return f.max;
+  return Math.min(amt * f.percent / 100, f.max);
+}
+
+function filteredMethods() {
+  const type = getTxnType();
+  return METHODS.filter(m =>
+    activeMethods.has(m.name) &&
+    (type === 'all' || m.tags[type])
+  );
+}
+
+function sortMethods(arr) {
+  const by = getSortBy();
+  const amt = getAmount();
+  return [...arr].sort((a, b) => {
+    if (by === 'fee')          return calcFee(a, amt) - calcFee(b, amt);
+    if (by === 'speed')        return a.speed.seconds - b.speed.seconds;
+    if (by === 'security')     return b.security.score - a.security.score;
+    if (by === 'availability') return b.availability.score - a.availability.score;
+    return 0;
+  });
+}
+
+function fmt(n) { return n.toLocaleString('en-IN'); }
+
+function updateAmount(v) {
+  document.getElementById('amtDisplay').textContent = '₹' + fmt(parseInt(v));
+}
+
+function starsOf(score) {
+  const s = Math.round(score / 20);
+  return '★'.repeat(s) + '☆'.repeat(5 - s);
+}
+
+// ══════════════════════════════════════════════════
+//  TOGGLE
+// ══════════════════════════════════════════════════
+function toggleMethod(btn) {
+  const m = btn.dataset.method;
+  if (activeMethods.has(m)) {
+    if (activeMethods.size === 1) return; // keep at least one
+    activeMethods.delete(m);
+    btn.classList.remove('active');
+  } else {
+    activeMethods.add(m);
+    btn.classList.add('active');
+  }
+  updateAll();
+}
+
+// ══════════════════════════════════════════════════
+//  STATS CARDS
+// ══════════════════════════════════════════════════
+function renderStats() {
+  const methods = filteredMethods();
+  const amt = getAmount();
+  const container = document.getElementById('statsRow');
+  container.innerHTML = '';
+  methods.forEach(m => {
+    const fee = calcFee(m, amt);
+    const div = document.createElement('div');
+    div.className = 'stat-card';
+    div.innerHTML = `
+      <div class="stat-label">${m.icon} ${m.name}</div>
+      <div class="stat-value" style="color:${m.color}">₹${fee === 0 ? '0' : fee.toFixed(2)}</div>
+      <div class="stat-sub">fee on ₹${fmt(amt)} · ${m.speed.label}</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  CHARTS
+// ══════════════════════════════════════════════════
+const chartDefaults = {
+  color: '#6b7280',
+  font: { family: "'DM Mono', monospace", size: 11 },
+};
+Chart.defaults.color = chartDefaults.color;
+Chart.defaults.font = chartDefaults.font;
+
+function destroyChart(id) {
+  if (activeCharts[id]) { activeCharts[id].destroy(); delete activeCharts[id]; }
+}
+
+function renderFeeChart(methods) {
+  const amt = getAmount();
+  destroyChart('chartFee');
+  const ctx = document.getElementById('chartFee').getContext('2d');
+  activeCharts['chartFee'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: methods.map(m => m.name),
+      datasets: [{
+        label: 'Fee (₹)',
+        data: methods.map(m => parseFloat(calcFee(m, amt).toFixed(2))),
+        backgroundColor: methods.map(m => m.color + 'cc'),
+        borderColor: methods.map(m => m.color),
+        borderWidth: 1,
+        borderRadius: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#252830' }, ticks: { color: '#9ca3af' } },
+        y: { grid: { color: '#252830' }, ticks: { color: '#9ca3af', callback: v => '₹' + v } }
+      }
+    }
+  });
+}
+
+function renderRadarChart(methods) {
+  destroyChart('chartRadar');
+  const ctx = document.getElementById('chartRadar').getContext('2d');
+  activeCharts['chartRadar'] = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: ['Fee', 'Speed', 'Security', 'Availability', 'UX'],
+      datasets: methods.map(m => ({
+        label: m.name,
+        data: [m.scores.fee, m.scores.speed, m.scores.security, m.scores.availability, m.scores.ux],
+        borderColor: m.color,
+        backgroundColor: m.color + '22',
+        borderWidth: 1.5,
+        pointBackgroundColor: m.color,
+        pointRadius: 3,
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } } },
+      scales: {
+        r: {
+          min: 0, max: 100,
+          grid: { color: '#252830' },
+          angleLines: { color: '#252830' },
+          ticks: { display: false },
+          pointLabels: { color: '#9ca3af', font: { size: 10 } }
+        }
+      }
+    }
+  });
+}
+
+function renderSpeedChart(methods) {
+  destroyChart('chartSpeed');
+  const ctx = document.getElementById('chartSpeed').getContext('2d');
+  activeCharts['chartSpeed'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: methods.map(m => m.name),
+      datasets: [{
+        label: 'Avg. Time (sec)',
+        data: methods.map(m => m.speed.seconds),
+        backgroundColor: methods.map(m => m.color + 'bb'),
+        borderColor: methods.map(m => m.color),
+        borderWidth: 1,
+        borderRadius: 2,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          grid: { color: '#252830' },
+          ticks: { color: '#9ca3af', callback: v => v + 's' }
+        },
+        y: { grid: { color: 'transparent' }, ticks: { color: '#9ca3af' } }
+      }
+    }
+  });
+}
+
+function renderMarketChart(methods) {
+  destroyChart('chartMarket');
+  const ctx = document.getElementById('chartMarket').getContext('2d');
+  activeCharts['chartMarket'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: methods.map(m => m.name),
+      datasets: [{
+        data: methods.map(m => m.marketShare),
+        backgroundColor: methods.map(m => m.color + 'cc'),
+        borderColor: methods.map(m => m.color),
+        borderWidth: 1,
+        hoverOffset: 8,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } },
+        tooltip: {
+          callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}%` }
+        }
+      },
+      cutout: '60%',
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  TABLE
+// ══════════════════════════════════════════════════
+function renderTable(methods) {
+  const amt = getAmount();
+  const body = document.getElementById('tableBody');
+  body.innerHTML = '';
+
+  const minFee  = Math.min(...methods.map(m => calcFee(m, amt)));
+  const minSpd  = Math.min(...methods.map(m => m.speed.seconds));
+  const maxSec  = Math.max(...methods.map(m => m.security.score));
+  const maxUx   = Math.max(...methods.map(m => m.ux));
+
+  methods.forEach(m => {
+    const fee    = calcFee(m, amt);
+    const feeStr = fee === 0 ? '<span class="best-value">₹0 Free</span>' : `₹${fee.toFixed(2)}`;
+
+    const spdPct = Math.max(5, 100 - (m.speed.seconds / 1000) * 100);
+    const speedCell = `
+      <div class="speed-bar-wrap">
+        <div class="speed-bar-track">
+          <div class="speed-bar-fill" style="width:${spdPct}%;background:${m.color}"></div>
+        </div>
+        <span style="font-size:.75rem;color:${m.speed.seconds === minSpd ? 'var(--accent3)' : 'var(--muted)'}">${m.speed.label}</span>
+      </div>`;
+
+    const avail = [
+      m.availability.online  ? '<span class="pill pill-green">Online</span>' : '',
+      m.availability.offline ? '<span class="pill pill-blue">Offline</span>' : '',
+      m.availability.intl    ? '<span class="pill pill-yellow">Intl.</span>' : '',
+    ].filter(Boolean).join(' ');
+
+    const secLevel = m.security.level === 'Very High'
+      ? `<span class="pill pill-green">${m.security.level}</span>`
+      : m.security.level === 'High'
+      ? `<span class="pill pill-blue">${m.security.level}</span>`
+      : `<span class="pill pill-yellow">${m.security.level}</span>`;
+
+    const uxScore = m.ux === maxUx
+      ? `<span class="best-value">${m.ux}/100</span>`
+      : `${m.ux}/100`;
+
+    const rwds = m.rewards === 'High'
+      ? `<span class="pill pill-green">High</span>`
+      : m.rewards === 'Medium'
+      ? `<span class="pill pill-yellow">Medium</span>`
+      : m.rewards === 'Low'
+      ? `<span class="pill pill-blue">Low</span>`
+      : `<span class="pill" style="background:rgba(107,114,128,.15);color:var(--muted)">None</span>`;
+
+    const overallScore = Math.round(
+      (m.scores.fee + m.scores.speed + m.scores.security + m.scores.availability + m.scores.ux) / 5
+    );
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <div class="method-cell">
+          <div class="method-icon" style="background:${m.color}22;color:${m.color}">${m.icon}</div>
+          <div>
+            <div style="color:${m.color};font-family:'Syne',sans-serif;font-weight:700">${m.name}</div>
+            <div style="font-size:.68rem;color:var(--muted);max-width:200px;white-space:normal">${m.description}</div>
+          </div>
+        </div>
+      </td>
+      <td>${feeStr}</td>
+      <td>${speedCell}</td>
+      <td>₹${fmt(m.limit.single)}</td>
+      <td>${avail}</td>
+      <td>${secLevel}</td>
+      <td>${uxScore}</td>
+      <td>${rwds}</td>
+      <td>
+        <div class="stars" style="color:${m.color}">${starsOf(overallScore)}</div>
+        <div style="font-size:.68rem;color:var(--muted)">${overallScore}/100</div>
+      </td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  RECOMMENDATION
+// ══════════════════════════════════════════════════
+function renderRec(methods) {
+  const amt = getAmount();
+  const sorted = sortMethods(methods);
+
+  const cheapest  = [...methods].sort((a,b) => calcFee(a,amt) - calcFee(b,amt))[0];
+  const fastest   = [...methods].sort((a,b) => a.speed.seconds - b.speed.seconds)[0];
+  const safest    = [...methods].sort((a,b) => b.security.score - a.security.score)[0];
+  const rewarding = methods.find(m => m.rewards === 'High') || methods[0];
+
+  document.getElementById('recBox').innerHTML = `
+    <h3>⚡ Smart Recommendations for ₹${fmt(amt)}</h3>
+    <div class="rec-grid">
+      <div class="rec-item">
+        <span class="use-case">💰 Lowest Cost</span>
+        <span class="rec-method" style="color:${cheapest.color}">${cheapest.icon} ${cheapest.name}</span>
+        <span class="rec-reason">Fee: ₹${calcFee(cheapest, amt).toFixed(2)} — best value for this amount.</span>
+      </div>
+      <div class="rec-item">
+        <span class="use-case">⚡ Fastest Transfer</span>
+        <span class="rec-method" style="color:${fastest.color}">${fastest.icon} ${fastest.name}</span>
+        <span class="rec-reason">Completes in ~${fastest.speed.seconds}s — ideal for time-sensitive payments.</span>
+      </div>
+      <div class="rec-item">
+        <span class="use-case">🔒 Most Secure</span>
+        <span class="rec-method" style="color:${safest.color}">${safest.icon} ${safest.name}</span>
+        <span class="rec-reason">Security score ${safest.security.score}/100 with ${safest.security.features.join(', ')}.</span>
+      </div>
+      <div class="rec-item">
+        <span class="use-case">🎁 Best Rewards</span>
+        <span class="rec-method" style="color:${rewarding.color}">${rewarding.icon} ${rewarding.name}</span>
+        <span class="rec-reason">Earns ${rewarding.rewards} cashback/points — maximise value on this spend.</span>
+      </div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════════
+//  MASTER UPDATE
+// ══════════════════════════════════════════════════
+function updateAll() {
+  const methods = sortMethods(filteredMethods());
+  if (methods.length === 0) return;
+
+  renderStats();
+  renderFeeChart(methods);
+  renderRadarChart(methods);
+  renderSpeedChart(methods);
+  renderMarketChart(methods);
+  renderTable(methods);
+  renderRec(methods);
+}
+
+// ══════════════════════════════════════════════════
+//  LOGIN LOGIC
+// ══════════════════════════════════════════════════
+const USERS = {
+  'admin':              'pay1234',
+  'admin@paycompare.in':'pay1234',
+  'demo':               'demo123',
+};
+
+function togglePw() {
+  const pw = document.getElementById('loginPw');
+  pw.type = pw.type === 'password' ? 'text' : 'password';
+}
+
+function loginAttempt() {
+  const btn   = document.getElementById('loginBtn');
+  const err   = document.getElementById('loginError');
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pw    = document.getElementById('loginPw').value;
+
+  err.classList.remove('show');
+  btn.classList.add('loading');
+  btn.disabled = true;
+
+  setTimeout(() => {
+    if (USERS[email] && USERS[email] === pw) {
+      const box = document.getElementById('loginBox');
+      box.classList.add('success');
+      setTimeout(() => {
+        document.getElementById('loginOverlay').classList.add('hidden');
+        updateAll();
+      }, 500);
+    } else {
+      err.classList.add('show');
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      const box = document.getElementById('loginBox');
+      box.style.animation = 'none';
+      box.offsetHeight;
+      box.style.animation = 'shake 0.4s ease';
+    }
+  }, 900);
+}
+
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent = `
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-10px); }
+    40%      { transform: translateX(8px); }
+    60%      { transform: translateX(-6px); }
+    80%      { transform: translateX(4px); }
+  }
+`;
+document.head.appendChild(shakeStyle);
+</script>
+</body>
+</html>
